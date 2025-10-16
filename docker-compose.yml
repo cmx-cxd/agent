@@ -1,0 +1,49 @@
+# docker-compose.yml
+version: '3.8'
+
+services:
+  # 训练环境
+  onpharos-trainer:
+    build: ./trainer
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./training_data:/app/training_data
+      - ./models:/app/models
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # 游戏引擎
+  game-engine:
+    build: ./game_engine
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./game_config:/app/config
+      - ./game_logs:/app/logs
+    depends_on:
+      - onpharos-trainer
+
+  # 代码生成器
+  code-generator:
+    build: ./code_generator
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./src:/app/src
+      - ./build:/app/build
+
+  # 可视化界面
+  visualizer:
+    build: ./visualizer
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./visualizations:/app/public/viz
